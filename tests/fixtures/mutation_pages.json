@@ -1,0 +1,66 @@
+{
+  "pages": [
+    {
+      "mutationsList": {
+        "clearCacheIndicator": true,
+        "lastMutationKey": "older-page",
+        "mutations": [
+          {
+            "mutation": {
+              "accountNumber": "NL58ABNA0000000001",
+              "amount": -12.34,
+              "balanceAfterMutation": 123.45,
+              "bookDate": 1767358800000,
+              "counterAccountName": "Synthetic merchant",
+              "counterAccountNumber": "",
+              "currencyIsoCode": "EUR",
+              "descriptionLines": ["First test purchase", "Fixture A"],
+              "paymentStatus": "DEFAULT",
+              "transactionTimestamp": "20260102123045123"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "mutationsList": {
+        "clearCacheIndicator": false,
+        "mutations": [
+          {
+            "mutation": {
+              "accountNumber": 1,
+              "amount": 90.01,
+              "counterAccountName": "Synthetic payer",
+              "counterAccountNumber": "",
+              "currencyIsoCode": "EUR",
+              "descriptionLines": [],
+              "transactionTimestamp": "20260101120000456"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "cursors": ["older-page", null],
+  "normalized": {
+    "pages_read": 2,
+    "has_more": false,
+    "clear_cache_requested": true,
+    "entries": [
+      {
+        "transaction_timestamp": "2026-01-02T12:30:45.123",
+        "amount": "-12.34",
+        "currency": "EUR",
+        "counterparty": "Synthetic merchant",
+        "description_lines": ["First test purchase", "Fixture A"]
+      },
+      {
+        "transaction_timestamp": "2026-01-01T12:00:00.456",
+        "amount": "90.01",
+        "currency": "EUR",
+        "counterparty": "Synthetic payer",
+        "description_lines": []
+      }
+    ]
+  }
+}

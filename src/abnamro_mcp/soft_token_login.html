@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABN AMRO MCP · App-code</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+  body { margin: 0; color: light-dark(#152822,#e8f4ef); background: light-dark(#f0f6f3,#131f1b); }
+  main { box-sizing: border-box; max-width: 29rem; margin: 8vh auto; padding: 1.65rem; border: 1px solid light-dark(#cbdcd5,#3f554b); border-radius: 12px; background: light-dark(#fff,#1b2b24); }
+  h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; }
+  p { color: light-dark(#40544b,#bfcec7); }
+  label { display: grid; gap: .3rem; margin: .85rem 0; font-weight: 600; }
+  input { box-sizing: border-box; width: 100%; padding: .6rem; border: 1px solid light-dark(#9db3a8,#5a7769); border-radius: .4rem; color: inherit; background: transparent; font: inherit; }
+  .checkbox { display: flex; align-items: flex-start; }
+  input[type="checkbox"] { width: auto; margin: .35rem .4rem 0 0; }
+  button { padding: .65rem 1rem; border: 0; border-radius: .4rem; background: light-dark(#075d52,#8ee0ce); color: light-dark(white,#12251e); font: inherit; font-weight: 700; }
+  button.secondary { background: transparent; color: inherit; border: 1px solid light-dark(#9db3a8,#5a7769); }
+  #saved { margin-bottom: 1.2rem; }
+  #forget { margin-top: .9rem; }
+  dialog { max-width: min(25rem, calc(100vw - 2rem)); border: 1px solid light-dark(#9db3a8,#5a7769); border-radius: .6rem; padding: 1.25rem; }
+  dialog::backdrop { background: #10251c88; }
+  dialog h2 { font-size: 1.2rem; margin: 0; }
+  #confirm-forget { background: light-dark(#9b2920,#f6a39b); color: light-dark(white,#31120f); }
+  .dialog-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+  button:disabled { opacity: .6; }
+  [hidden] { display: none; }
+</style>
+<main>
+  <h1>Inloggen met je app-code</h1>
+  <p id="instructions">Vul hier je gegevens in om recente mutaties op te halen.</p>
+  <p id="payment-models-note" hidden>Deze aanvraag haalt ook je bewaarde betaalmodellen op.</p>
+  <p id="endpoint-probe-note" hidden></p>
+  <p id="bank-amount-note" hidden></p>
+  <div id="default-login-settings" hidden>
+    <label class="checkbox"><input id="preferred-login" type="checkbox">Gebruik mijn bewaarde app-code voortaan standaard bij Inloggen.</label>
+    <fieldset id="app-code-permissions" hidden>
+      <legend>Rechten bij aanmelden met je bewaarde app-code</legend>
+      <label class="checkbox"><input id="allow-save" type="checkbox">Rekeninggegevens en mutaties lezen en lokaal opslaan.</label>
+      <label class="checkbox"><input id="allow-models" type="checkbox">Ook bewaarde betaalmodellen lezen bij het opslaan.</label>
+      <label class="checkbox"><input id="allow-probe" type="checkbox">Technische controles uitvoeren. Het rapport bevat alleen technische resultaten.</label>
+      <p>Je kiest na het inloggen welke toegestane actie je wilt uitvoeren. Overboekingen bevestig je apart in Internet Bankieren.</p>
+      <p>Meld je één keer aan om deze keuze op te slaan. Je kunt het gebruik van je bewaarde app-code hier altijd uitzetten.</p>
+    </fieldset>
+  </div>
+  <div id="saved-profiles" hidden>
+    <button id="show-profiles" type="button" class="secondary">Bewaarde profielen tonen</button>
+    <label id="profile-chooser" hidden>Bewaard app-codeprofiel
+      <select id="profile"><option value="">Kies een profiel</option></select>
+    </label>
+  </div>
+  <button id="saved" type="button" hidden disabled>Bevestig en gebruik bewaarde gegevens</button>
+  <form id="login" method="post" autocomplete="off">
+    <label>ABN AMRO IBAN<input id="iban" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" required></label>
+    <label>Pasnummer<input id="card" type="text" autocomplete="off" inputmode="numeric" pattern="[0-9]{1,5}" maxlength="5" required></label>
+    <label>Vijfcijferige ABN AMRO-app-code<input id="pin" type="password" autocomplete="new-password" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required></label>
+    <label id="remember-label" class="checkbox" hidden><input id="remember" type="checkbox">Bewaar mijn IBAN, pasnummer en app-code na het inloggen in macOS Sleutelhanger.</label>
+    <p id="add-profile-note" hidden>Vul hier de gegevens van een extra profiel in en vink bewaren aan om het naast je andere profielen op te slaan.</p>
+    <button id="submit" type="submit" disabled>Mutaties ophalen</button>
+  </form>
+  <div id="after-login" hidden>
+    <div id="import-account" hidden>
+      <p id="account-summary"></p>
+      <button id="load-accounts" class="secondary" type="button">Andere rekening kiezen</button>
+      <label id="account-options" hidden>Rekening voor deze import<select id="account-choice"></select></label>
+    </div>
+    <div class="dialog-actions">
+      <button id="fetch-mutations" type="button">Mutaties ophalen</button>
+      <button id="probe-routes" type="button" hidden>Alleen bankroutes controleren</button>
+      <button id="finish" class="secondary" type="button">Verder zonder import</button>
+    </div>
+  </div>
+  <button id="forget" class="secondary" type="button" hidden>Vergeet bewaarde gegevens</button>
+  <dialog id="forget-confirmation" aria-labelledby="forget-title">
+    <h2 id="forget-title">Bewaarde gegevens verwijderen?</h2>
+    <p id="forget-description">Hiermee verwijder je het IBAN, pasnummer en de app-code uit macOS Sleutelhanger.</p>
+    <div class="dialog-actions">
+      <button id="cancel-forget" class="secondary" type="button" autofocus>Annuleren</button>
+      <button id="confirm-forget" type="button">Verwijder uit Sleutelhanger</button>
+    </div>
+  </dialog>
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+<script>
+  const form = document.getElementById('login');
+  const iban = document.getElementById('iban');
+  const card = document.getElementById('card');
+  const pin = document.getElementById('pin');
+  const remember = document.getElementById('remember');
+  const button = document.getElementById('submit');
+  const saved = document.getElementById('saved');
+  const forget = document.getElementById('forget');
+  const forgetConfirmation = document.getElementById('forget-confirmation');
+  const status = document.getElementById('status');
+  const instructions = document.getElementById('instructions');
+  const choice = document.getElementById('after-login');
+  const fetchMutations = document.getElementById('fetch-mutations');
+  const loadAccounts = document.getElementById('load-accounts');
+  const accountChoice = document.getElementById('account-choice');
+  const accountOptions = document.getElementById('account-options');
+  const accountSummary = document.getElementById('account-summary');
+  let signInAccount = document.documentElement.dataset.signInAccount ?? '';
+  const probeRoutes = document.getElementById('probe-routes');
+  const finish = document.getElementById('finish');
+  const chooseAfterLogin = document.documentElement.dataset.chooseAfterLogin === '1';
+  const probeOnly = document.documentElement.dataset.probeOnly === '1';
+  const balanceOnly = document.documentElement.dataset.balanceOnly === '1';
+  const automatic = document.documentElement.dataset.usePreferred === '1';
+  const preferredLogin = document.getElementById('preferred-login');
+  const permissions = document.getElementById('app-code-permissions');
+  const allowSave = document.getElementById('allow-save');
+  const allowModels = document.getElementById('allow-models');
+  const allowProbe = document.getElementById('allow-probe');
+  const canConfigure = document.documentElement.dataset.canConfigure === '1';
+  let savedPreference = document.documentElement.dataset.preferredLogin === '1';
+  let preferredProfile = document.documentElement.dataset.preferredProfile;
+  let preferencesChanged = false;
+  const profile = document.getElementById('profile');
+  const profileChooser = document.getElementById('profile-chooser');
+  const showProfiles = document.getElementById('show-profiles');
+  let savedProfiles = null;
+  const canSave = document.documentElement.dataset.canSave === '1';
+  const canUseSaved = document.documentElement.dataset.canUseSaved === '1';
+  const endpointProbe = document.documentElement.dataset.endpointProbe === '1';
+  const bankAmount = document.documentElement.dataset.bankAmount;
+  if (bankAmount) {
+    const bankAmountNote = document.getElementById('bank-amount-note');
+    const direction = document.documentElement.dataset.bankDirection === 'incoming' ? 'inkomende' : 'uitgaande';
+    bankAmountNote.textContent = 'De import zoekt bij ABN AMRO naar ' + direction +
+      ' mutaties van exact ' + bankAmount.replace('.', ',') + '.';
+    bankAmountNote.hidden = false;
+  }
+  probeRoutes.hidden = !endpointProbe;
+  fetchMutations.hidden = automatic && document.documentElement.dataset.allowSave !== '1';
+  const endpointNote = document.getElementById('endpoint-probe-note');
+  if (endpointProbe) {
+    endpointNote.textContent = document.documentElement.dataset.extendedProbe === '1'
+      ? 'Deze aanvraag controleert de uitgebreide set leesroutes. Het rapport bevat alleen technische resultaten.'
+      : 'Deze aanvraag controleert de standaard leesroutes. Het rapport bevat alleen technische resultaten.';
+    endpointNote.hidden = false;
+  }
+  document.getElementById('payment-models-note').hidden = document.documentElement.dataset.paymentModels !== '1';
+  forget.hidden = document.documentElement.dataset.hasKeychain !== '1';
+  document.getElementById('remember-label').hidden = !canSave;
+  remember.checked = false;
+  saved.hidden = !canUseSaved;
+  saved.disabled = !canUseSaved;
+  document.getElementById('saved-profiles').hidden = document.documentElement.dataset.hasKeychain !== '1' || automatic;
+  document.getElementById('add-profile-note').hidden = !canSave;
+  button.disabled = false;
+  document.getElementById('default-login-settings').hidden = !canConfigure;
+  preferredLogin.checked = savedPreference;
+  allowSave.checked = document.documentElement.dataset.allowSave === '1';
+  allowModels.checked = document.documentElement.dataset.allowModels === '1';
+  allowProbe.checked = document.documentElement.dataset.allowProbe === '1';
+  renderPermissions();
+  for (const option of [allowSave, allowModels, allowProbe]) {
+    option.addEventListener('change', () => {
+      preferencesChanged = true;
+      renderPermissions();
+    });
+  }
+  preferredLogin.addEventListener('change', async () => {
+    preferencesChanged = true;
+    renderPermissions();
+    if (preferredLogin.checked && canSave) remember.checked = true;
+    if (preferredLogin.checked || !savedPreference || (profile.value && profile.value !== preferredProfile)) return;
+    try {
+      const { result } = await send({ disable_preferred_login: true });
+      if (result !== 'preferences_disabled') throw new Error('Settings update failed');
+      savedPreference = false;
+      preferredProfile = '';
+      preferencesChanged = false;
+      status.textContent = 'App-code als standaardaanmelding is uitgeschakeld.';
+    } catch {
+      preferredLogin.checked = true;
+      renderPermissions();
+      status.textContent = 'De wijziging kon niet worden opgeslagen.';
+    }
+  });
+  if (balanceOnly) {
+    instructions.textContent = 'Log in om het actuele saldo van je aanmeldrekening op te vragen.';
+    button.textContent = 'Inloggen en saldo ophalen';
+  } else if (probeOnly) {
+    instructions.textContent = 'Log in om de bankroutes te controleren. Het formulier haalt geen transactie-export op.';
+    button.textContent = 'Inloggen en controleren';
+  } else if (chooseAfterLogin) {
+    instructions.textContent = 'Log in met je app-code. Daarna kies je of je mutaties wilt ophalen.';
+    button.textContent = 'Inloggen';
+  }
+  if (document.documentElement.dataset.authenticated === '1') showChoice();
+  else if (document.documentElement.dataset.autoLogin === '1') void submit({ use_saved: true });
+  fetchMutations.addEventListener('click', () => submit({
+    after_login: 'fetch', ...(accountChoice.value ? { account_id: accountChoice.value } : {}),
+  }));
+  loadAccounts.addEventListener('click', () => submit({ after_login: 'accounts' }));
+  accountChoice.addEventListener('change', showImportAccount);
+  probeRoutes.addEventListener('click', () => submit({ after_login: 'probe' }));
+  finish.addEventListener('click', () => submit({ after_login: 'done' }));
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const body = { iban: iban.value, card: card.value, pin: pin.value, remember: canSave && remember.checked, ...updatedPreferences() };
+    pin.value = '';
+    await submit(body);
+  });
+  saved.addEventListener('click', () => submit({ use_saved: true, ...selectedProfile(), ...updatedPreferences() }));
+  showProfiles.addEventListener('click', async () => {
+    showProfiles.disabled = true;
+    try {
+      const { result, profiles } = await send({ list_saved_profiles: true });
+      if (result !== 'profiles') throw new Error('Profiles unavailable');
+      renderProfiles(profiles);
+      status.textContent = savedProfiles.length ? 'Kies het profiel waarmee je wilt inloggen.'
+        : 'Er staan nog geen app-codeprofielen in Sleutelhanger.';
+    } catch {
+      status.textContent = 'De bewaarde profielen konden niet worden opgehaald.';
+    } finally {
+      showProfiles.disabled = false;
+    }
+  });
+  profile.addEventListener('change', () => {
+    if (!canConfigure) return;
+    preferredLogin.checked = savedPreference && profile.value === preferredProfile;
+    preferencesChanged = false;
+    allowSave.checked = preferredLogin.checked && document.documentElement.dataset.allowSave === '1';
+    allowModels.checked = preferredLogin.checked && document.documentElement.dataset.allowModels === '1';
+    allowProbe.checked = preferredLogin.checked && document.documentElement.dataset.allowProbe === '1';
+    renderPermissions();
+  });
+  forget.addEventListener('click', () => {
+    const selected = savedProfiles?.find(item => item.profile_id === profile.value);
+    if (savedProfiles?.length > 1 && !selected) {
+      status.textContent = 'Kies eerst het profiel dat je uit Sleutelhanger wilt verwijderen.';
+      profile.focus();
+      return;
+    }
+    document.getElementById('forget-description').textContent = selected
+      ? 'Je verwijdert ' + profileLabel(selected) + ' uit macOS Sleutelhanger.'
+      : 'Hiermee verwijder je de bewaarde aanmelding uit macOS Sleutelhanger.';
+    forgetConfirmation.showModal();
+  });
+  document.getElementById('cancel-forget').addEventListener('click', () => forgetConfirmation.close());
+  document.getElementById('confirm-forget').addEventListener('click', async () => {
+    forgetConfirmation.close();
+    button.disabled = true;
+    saved.disabled = true;
+    forget.disabled = true;
+    try {
+      const { result, profile_id, profiles } = await send({ forget_saved: true, ...selectedProfile() });
+      if (result === 'forgotten' || result === 'already_absent') {
+        status.textContent = result === 'forgotten'
+          ? 'De bewaarde gegevens zijn verwijderd uit Sleutelhanger.'
+          : 'Er stonden geen gegevens in Sleutelhanger.';
+        if (profile_id === preferredProfile || (result === 'already_absent' && !savedProfiles)) {
+          savedPreference = false;
+          preferredProfile = '';
+          preferredLogin.checked = false;
+          renderPermissions();
+        }
+        renderProfiles(savedProfiles?.filter(item => item.profile_id !== profile_id) ?? []);
+      } else if (result === 'profile_required') {
+        requireProfile(profiles);
+      } else {
+        status.textContent = 'Sleutelhanger kon de bewaarde gegevens niet verwijderen.';
+      }
+    } catch {
+      status.textContent = 'Verwijderen kon niet worden bevestigd. Open het lokale formulier opnieuw.';
+    } finally {
+      button.disabled = false;
+      saved.disabled = !canUseSaved || savedProfiles?.length === 0;
+      forget.disabled = false;
+    }
+  });
+
+  function profileLabel(item) {
+    return 'rekening ••••' + item.account_last_four + ', pas ••' + item.card_last_two;
+  }
+
+  function selectedProfile() {
+    return profile.value ? { profile_id: profile.value } : {};
+  }
+
+  function renderProfiles(items) {
+    const previous = profile.value;
+    savedProfiles = items;
+    profile.replaceChildren(new Option('Kies een profiel', ''));
+    for (const item of items) {
+      const suffix = savedPreference && preferredProfile === item.profile_id ? ' (standaard)' : '';
+      profile.add(new Option(profileLabel(item) + suffix, item.profile_id));
+    }
+    if (items.some(item => item.profile_id === previous)) profile.value = previous;
+    else if (items.length === 1) profile.value = items[0].profile_id;
+    profileChooser.hidden = items.length === 0;
+    saved.hidden = !canUseSaved || items.length === 0;
+    saved.disabled = saved.hidden;
+  }
+
+  function requireProfile(items) {
+    renderProfiles(items);
+    status.textContent = 'Er zijn meerdere bewaarde profielen. Kies het profiel voor deze actie.';
+    profile.focus();
+  }
+
+  function renderPermissions() {
+    permissions.hidden = !preferredLogin.checked;
+    allowModels.disabled = !allowSave.checked;
+    if (!allowSave.checked) allowModels.checked = false;
+  }
+
+  function updatedPreferences() {
+    if (!canConfigure || !preferencesChanged || !preferredLogin.checked) return {};
+    return { preferences: {
+      enabled: true,
+      save_transactions: allowSave.checked,
+      read_payment_models: allowModels.checked,
+      probe_endpoints: allowProbe.checked,
+    } };
+  }
+
+  async function send(values) {
+    const response = await fetch(location.pathname, {
+      method: 'POST', credentials: 'omit', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'X-ABN-AMRO-Soft-Token': '1' }, body: JSON.stringify(values),
+    });
+    return response.json();
+  }
+
+  async function submit(values) {
+    button.disabled = true;
+    saved.disabled = true;
+    forget.disabled = true;
+    fetchMutations.disabled = true;
+    loadAccounts.disabled = true;
+    accountChoice.disabled = true;
+    probeRoutes.disabled = true;
+    finish.disabled = true;
+    status.textContent = values.after_login === 'done' ? 'Sessie afsluiten…'
+      : values.after_login === 'accounts' ? 'Rekeningen ophalen…'
+      : probeOnly || values.after_login === 'probe' ? 'Bankroutes controleren…'
+      : balanceOnly ? 'Saldo ophalen…'
+      : chooseAfterLogin && !values.after_login ? 'Inloggen…'
+      : endpointProbe ? 'Mutaties ophalen en bankroutes controleren…' : 'Mutaties ophalen…';
+    try {
+      const data = await send(values);
+      if (data.result === 'accounts') {
+        const kinds = { payment: 'Betaalrekening', savings: 'Spaarrekening' };
+        accountChoice.replaceChildren(...data.accounts.map(account => {
+          const label = (kinds[account.kind] ?? 'Rekening') + ' ••••' + account.account_last_four
+            + (account.sign_in_account ? ' (aanmeldrekening)' : '');
+          const option = new Option(label, account.account_id, account.sign_in_account);
+          option.dataset.lastFour = account.account_last_four;
+          return option;
+        }));
+        accountOptions.hidden = data.accounts.length <= 1;
+        showChoice(data.accounts.length > 1 ? 'Kies de rekening voor je import.'
+          : 'ABN AMRO geeft voor deze aanmelding geen andere rekening door.');
+        return;
+      }
+      if (['accounts_unavailable', 'unknown_account', 'account_import_failed'].includes(data.result)) {
+        if (data.result !== 'account_import_failed') {
+          accountChoice.replaceChildren();
+          accountOptions.hidden = true;
+        }
+        showChoice(data.result === 'accounts_unavailable' ? 'De rekeningen konden niet worden opgehaald.'
+          : data.result === 'unknown_account' ? 'Haal de rekeningen opnieuw op om je keuze te maken.'
+          : 'De mutaties van de gekozen rekening konden niet worden opgehaald. Je kunt een andere rekening kiezen.');
+        return;
+      }
+      if (data.result === 'profile_required') {
+        requireProfile(data.profiles);
+        button.disabled = false;
+        forget.disabled = false;
+        return;
+      }
+      if (['invalid', 'no_saved_credentials', 'saved_login_failed', 'preferences_require_saved_login'].includes(data.result)) {
+        status.textContent = data.result === 'invalid'
+          ? 'Controleer je IBAN, pasnummer en vijfcijferige app-code.'
+          : data.result === 'preferences_require_saved_login'
+            ? 'Bewaar je gegevens of kies de bewaarde gegevens om deze instelling op te slaan.'
+            : 'Inloggen met bewaarde gegevens is niet gelukt. Je kunt je gegevens hieronder invoeren.';
+        button.disabled = false;
+        saved.disabled = !canUseSaved;
+        forget.disabled = false;
+        return;
+      }
+      const keychain = data.keychain_save === 'saved' ? 'Gegevens bewaard in Sleutelhanger. '
+        : data.keychain_save === 'failed' ? 'Bewaren in Sleutelhanger is niet gelukt. ' : '';
+      if (data.result === 'not_permitted') {
+        if (values.after_login) {
+          showChoice('Deze actie valt buiten je gekozen rechten.');
+        } else {
+          status.textContent = 'Automatisch inloggen staat uit. Je kunt je gegevens hieronder invoeren.';
+          button.disabled = false;
+          saved.disabled = !canUseSaved;
+          forget.disabled = false;
+        }
+        return;
+      }
+      if (data.result === 'authenticated') {
+        signInAccount = data.account_last_four ?? '';
+        const preferenceNote = data.preferences_saved === true ? 'Je standaardaanmelding en rechten zijn opgeslagen. '
+          : data.preferences_saved === false ? 'Je standaardaanmelding kon niet worden opgeslagen. ' : '';
+        if (data.preferences_saved === true) savedPreference = true;
+        if (data.preferences_saved === true) preferredProfile = data.profile_id;
+        showChoice(keychain + preferenceNote);
+        return;
+      }
+      if (data.result === 'finished') {
+        status.textContent = 'Sessie afgesloten. Je kunt terug naar Codex.';
+      } else if (data.result === 'probed') {
+        status.textContent = keychain + 'Routerapport klaar. Je kunt terug naar Codex.';
+      } else if (data.result === 'balance_read') {
+        status.textContent = keychain + 'Saldo opgehaald. Je kunt terug naar Codex.';
+      } else if (data.result === 'balance_unavailable') {
+        status.textContent = keychain + 'ABN AMRO heeft voor deze rekening geen bruikbaar saldo teruggegeven.';
+      } else if (data.result === 'bank_amount_search_mismatch') {
+        status.textContent = 'ABN AMRO stuurde mutaties buiten het gekozen bedrag of de gekozen richting. De import is gestopt.';
+      } else if (data.result === 'saved') {
+        const account = data.account_last_four ? ' voor rekening ••••' + data.account_last_four : '';
+        status.textContent = `${data.entry_count} mutaties${account} lokaal opgeslagen. ` +
+          keychain + (data.endpoint_report_available ? 'Routerapport lokaal opgeslagen. ' : '') +
+          (data.has_more ? 'De bank heeft meer mutaties beschikbaar. ' : '') + 'Ga terug naar Codex.';
+      } else {
+        throw new Error('Request failed');
+      }
+    } catch {
+      status.textContent = 'De actie is niet bevestigd. Open een nieuw inlogvenster als je opnieuw wilt proberen.';
+    }
+    choice.hidden = true;
+    clearCredentials();
+  }
+
+  function showChoice(keychain = '') {
+    clearCredentials();
+    if (automatic) {
+      instructions.textContent = fetchMutations.hidden && probeRoutes.hidden
+        ? 'Je bent aangemeld en kunt terug naar Codex.'
+        : 'Kies een toegestane actie of ga terug naar Codex.';
+    } else {
+      instructions.textContent = endpointProbe
+        ? 'Kies wat je wilt ophalen voor je teruggaat naar Codex.'
+        : 'Je kunt recente mutaties ophalen of terug naar Codex.';
+    }
+    status.textContent = 'Ingelogd. ' + keychain;
+    choice.hidden = false;
+    document.getElementById('import-account').hidden = fetchMutations.hidden;
+    showImportAccount();
+    fetchMutations.disabled = false;
+    loadAccounts.disabled = false;
+    accountChoice.disabled = false;
+    probeRoutes.disabled = false;
+    finish.disabled = false;
+  }
+
+  function showImportAccount() {
+    const lastFour = accountChoice.selectedOptions[0]?.dataset.lastFour || signInAccount;
+    accountSummary.textContent = lastFour ? 'Import voor rekening ••••' + lastFour + '.' : '';
+  }
+
+  function clearCredentials() {
+    form.reset();
+    form.hidden = true;
+    saved.hidden = true;
+    forget.hidden = true;
+    document.getElementById('saved-profiles').hidden = true;
+  }
+</script>
+</html>

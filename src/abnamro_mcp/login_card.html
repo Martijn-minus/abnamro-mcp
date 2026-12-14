@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABN AMRO</title>
+<style>
+  :root { color-scheme: light dark; font: 14px/1.5 system-ui, sans-serif; --accent: light-dark(#075c53, #74d8c8); }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: light-dark(#172722, #e8f4ef); background: transparent; }
+  main { max-width: 46rem; margin: auto; padding: 18px 20px; }
+  header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  h1 { font-size: 19px; line-height: 1.2; margin: 0; letter-spacing: -.02em; }
+  #state { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 650; color: var(--accent); background: light-dark(#e6f4f0, #18372f); }
+  p { color: light-dark(#465650, #b6c8c0); margin: 10px 0 14px; }
+  button { border: 0; border-radius: 8px; background: light-dark(#085f55, #84dfd0); color: light-dark(#fff, #082520); padding: 9px 14px; font: inherit; font-weight: 650; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  button:disabled { opacity: .58; cursor: default; }
+  #receipt { margin: 14px 0 0; border-top: 1px solid light-dark(#dce7e2, #38524a); padding-top: 10px; }
+  #warning { margin-bottom: 0; color: light-dark(#99410c, #ffd1a7); }
+  form { margin-top: 16px; }
+  fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 12px; padding: 0; margin: 0 0 12px; border: 0; }
+  label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+  input, select { min-width: 0; width: 100%; padding: 7px; color: inherit; background: light-dark(#fff, #182520); border: 1px solid light-dark(#b4c6bf, #537068); border-radius: 6px; font: inherit; }
+  #actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  #keep-signed-in-option { display: flex; align-items: center; gap: 7px; margin-top: 12px; }
+  #keep-signed-in { width: auto; margin: 0; }
+  #session-extension { margin: 4px 0 0; font-size: 13px; }
+  #open.secondary { background: transparent; color: var(--accent); padding-inline: 8px; }
+  #soft-token { background: transparent; color: var(--accent); border: 1px solid currentColor; }
+  #sign-out { margin-top: 12px; background: transparent; color: var(--accent); border: 1px solid currentColor; }
+  [hidden] { display: none; }
+</style>
+<main>
+  <header>
+    <h1>ABN AMRO</h1>
+    <span id="state" role="status">Verbinding maken</span>
+  </header>
+  <p id="instructions">De aanmeldstatus wordt opgehaald.</p>
+  <div id="actions">
+    <button id="open" type="button" disabled>Inloggen bij ABN AMRO</button>
+    <button id="soft-token" type="button" disabled>Inloggen met app-code</button>
+    <button id="app-code-settings" type="button" hidden>App-code-instellingen</button>
+    <button id="open-export" class="secondary" type="button" aria-controls="export" aria-expanded="false" hidden>Mutaties downloaden</button>
+    <button id="reload-accounts" type="button" hidden>Rekeningen ophalen</button>
+    <button id="open-pdf" class="secondary" type="button" hidden>PDF-afschriften en jaaroverzichten</button>
+  </div>
+  <p id="app-code-summary" hidden></p>
+  <label id="keep-signed-in-option">
+    <input id="keep-signed-in" type="checkbox"> Sessie automatisch verlengen zolang deze kaart open is
+  </label>
+  <p id="session-extension" role="status" hidden></p>
+  <form id="export" hidden>
+    <fieldset>
+      <label>Rekening<select id="account" required></select></label>
+      <label>Van<input id="from" type="date" required></label>
+      <label>Tot en met<input id="through" type="date" required></label>
+    </fieldset>
+    <button id="download" type="submit">Download en importeer</button>
+  </form>
+  <p id="warning" role="status" hidden></p>
+  <a id="soft-token-link" target="_blank" rel="noopener noreferrer" hidden>Open het lokale inlogvenster</a>
+  <p id="receipt" role="status" hidden></p>
+  <p id="pdf-receipt" role="status" hidden></p>
+  <button id="sign-out" type="button" hidden>Uitloggen</button>
+</main>
+<script>
+  const stateLabel = document.getElementById('state');
+  const instructions = document.getElementById('instructions');
+  const button = document.getElementById('open');
+  const receipt = document.getElementById('receipt');
+  const pdfReceipt = document.getElementById('pdf-receipt');
+  const warning = document.getElementById('warning');
+  const form = document.getElementById('export');
+  const account = document.getElementById('account');
+  const start = document.getElementById('from');
+  const end = document.getElementById('through');
+  const download = document.getElementById('download');
+  const reload = document.getElementById('reload-accounts');
+  const openExport = document.getElementById('open-export');
+  const openPdf = document.getElementById('open-pdf');
+  const signOut = document.getElementById('sign-out');
+  const softToken = document.getElementById('soft-token');
+  const appCodeSettings = document.getElementById('app-code-settings');
+  const appCodeSummary = document.getElementById('app-code-summary');
+  const softTokenLink = document.getElementById('soft-token-link');
+  const keepSignedIn = document.getElementById('keep-signed-in');
+  const sessionExtension = document.getElementById('session-extension');
+  const states = {
+    closed: ['Afgesloten', 'Open de bankpagina in Chrome en scan de QR-code met de ABN AMRO-app.', 'Inloggen bij ABN AMRO'],
+    opening: ['Chrome opent', 'De officiële ABN AMRO-pagina wordt geopend.', 'Chrome openen…'],
+    waiting: ['Wacht op bevestiging', 'Scan de QR-code in Chrome met de ABN AMRO-app en bevestig op je telefoon.', 'Toon Chrome'],
+    signed_in: ['Ingelogd', 'Je kunt verder in Chrome of een banktaak kiezen in Codex.', 'Verder in Chrome'],
+    expired: ['Sessie verlopen', 'Open de bankpagina opnieuw en scan de nieuwe QR-code.', 'Opnieuw inloggen'],
+    checking: ['Status controleren', 'Open de bankpagina opnieuw als deze status blijft staan.', 'Open bankpagina opnieuw'],
+    error: ['Chrome niet beschikbaar', 'Controleer of Google Chrome is geïnstalleerd en probeer opnieuw.', 'Opnieuw proberen'],
+  };
+  const active = new Set(['opening', 'waiting', 'signed_in', 'expired', 'checking']);
+  const formattedCount = new Intl.NumberFormat('nl-NL');
+  const formattedExtensionTime = new Intl.DateTimeFormat('nl-NL', {timeStyle: 'short'});
+  const pending = new Map();
+  let hostOrigin = '*';
+  let requestId = 0;
+  let invokeTool;
+  let phase;
+  let poll;
+  let busy = false;
+  let signOutPending = false;
+  let loadingAccounts = false;
+  let downloading = false;
+  let accountsLoaded = false;
+  let exportExpanded = false;
+  let notice = '';
+  let appCodePreference = {};
+  let openingAppCode = false;
+  let retrySessionCheck = false;
+  let wasSignedIn = false;
+  let extensionCardId;
+  let extensionRequest;
+
+  const localDate = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const lastDay = new Date();
+  lastDay.setDate(lastDay.getDate() - 1);
+  end.value = localDate(lastDay);
+  lastDay.setDate(lastDay.getDate() - 6);
+  start.value = localDate(lastDay);
+
+  function send(message) {
+    window.parent.postMessage({ jsonrpc: '2.0', ...message }, hostOrigin);
+  }
+
+  function request(method, params, timeout = 12000) {
+    const id = ++requestId;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error('Host response timed out'));
+      }, timeout);
+      pending.set(id, { resolve, reject, timer, method });
+      send({ id, method, params });
+    });
+  }
+
+  window.addEventListener('message', (event) => {
+    if (event.source !== window.parent || (hostOrigin !== '*' && event.origin !== hostOrigin)) return;
+    const message = event.data;
+    if (!message || message.jsonrpc !== '2.0' || !pending.has(message.id)) return;
+    const waiting = pending.get(message.id);
+    pending.delete(message.id);
+    clearTimeout(waiting.timer);
+    if (message.error) {
+      waiting.reject(new Error('Host rejected the request'));
+    } else {
+      if (waiting.method === 'ui/initialize' && event.origin !== 'null') hostOrigin = event.origin;
+      waiting.resolve(message.result);
+    }
+  });
+
+  function render(status) {
+    if (!status || !Object.hasOwn(states, status.phase)) throw new Error('Invalid login state');
+    const previousPhase = phase;
+    phase = status.phase;
+    if (phase === 'signed_in') wasSignedIn = true;
+    if (['closed', 'expired', 'waiting', 'error'].includes(phase)) wasSignedIn = false;
+    const [label, help, action] = states[phase];
+    if (stateLabel.textContent !== label) stateLabel.textContent = label;
+    instructions.textContent = help;
+    renderAppCodePreference(action);
+    button.disabled = phase === 'opening' || openingAppCode;
+    openPdf.hidden = phase !== 'signed_in';
+    openExport.hidden = phase !== 'signed_in';
+    signOut.hidden = phase !== 'signed_in';
+    if (['closed', 'expired', 'waiting', 'error'].includes(phase)) {
+      sessionExtension.hidden = true;
+    } else if (status.last_session_extension_at || status.continued) {
+      const time = status.last_session_extension_at
+        ? formattedExtensionTime.format(new Date(status.last_session_extension_at)) : '';
+      sessionExtension.textContent = time
+        ? `Sessie verlengd via ABN AMRO om ${time}.` : 'Sessie verlengd via ABN AMRO.';
+      sessionExtension.hidden = false;
+    }
+    if (previousPhase !== phase && ['closed', 'expired', 'waiting', 'error'].includes(phase)) {
+      accountsLoaded = false;
+      exportExpanded = false;
+      account.replaceChildren();
+      notice = '';
+    }
+    renderExport();
+    showWarning(notice || (status.download_failed ? 'De laatste download kon niet worden opgeslagen. Controleer het bestandsformaat in Chrome.' : ''));
+    showReceipt(status.last_import);
+    const pdf = status.last_pdf_import;
+    pdfReceipt.hidden = !pdf;
+    const pdfSummary = pdf ? `PDF-archief opgeslagen · ${formattedCount.format(pdf.document_count)} ${pdf.document_count === 1 ? 'document' : 'documenten'}` : '';
+    if (pdfReceipt.textContent !== pdfSummary) pdfReceipt.textContent = pdfSummary;
+  }
+
+  function preferredAction() {
+    return appCodePreference.enabled === true && ['closed', 'expired', 'error'].includes(phase);
+  }
+
+  function renderAppCodePreference(action = states[phase]?.[2]) {
+    const preferred = preferredAction();
+    if (action) button.textContent = preferred ? 'Inloggen met app-code' : action;
+    softToken.textContent = preferred ? 'Inloggen met QR' : 'Inloggen met app-code';
+    const enabled = appCodePreference.enabled === true;
+    appCodeSettings.hidden = !enabled;
+    appCodeSummary.hidden = !enabled;
+    const permissions = [];
+    if (appCodePreference.save_transactions) permissions.push('rekeninggegevens lezen en mutaties lokaal opslaan');
+    if (appCodePreference.read_payment_models) permissions.push('betaalmodellen lezen');
+    if (appCodePreference.probe_endpoints) permissions.push('technische controles uitvoeren');
+    appCodeSummary.textContent = permissions.length
+      ? 'Bij app-code mag de MCP ' + new Intl.ListFormat('nl-NL').format(permissions) + '.'
+      : 'De MCP mag inloggen met app-code.';
+  }
+
+  async function refreshAppCodePreference() {
+    try {
+      const result = await invokeTool('abnamro_soft_token_login_status');
+      appCodePreference = (result?.structuredContent ?? result)?.preferences ?? {};
+      renderAppCodePreference();
+    } catch {
+      // The card can still open the manual sign-in on clients without app-code status.
+    }
+  }
+
+  async function openAppCode(usePreferred) {
+    if (openingAppCode) return;
+    openingAppCode = true;
+    button.disabled = true;
+    softToken.disabled = true;
+    appCodeSettings.disabled = true;
+    softTokenLink.hidden = true;
+    try {
+      const result = await invokeTool('abnamro_open_soft_token_login', {
+        choose_after_login: true, use_preferred: usePreferred,
+      }, 180000);
+      const response = result?.structuredContent ?? result;
+      if (result?.isError) throw new Error('Local sign-in failed');
+      if (/^http:\/\/127\.0\.0\.1:\d+\/[A-Za-z0-9_-]+$/.test(response?.url ?? '')) {
+        softTokenLink.href = response.url;
+        softTokenLink.hidden = false;
+      }
+    } catch {
+      setNotice('Het lokale venster voor de app-code kon niet worden geopend.');
+    } finally {
+      openingAppCode = false;
+      button.disabled = phase === 'opening';
+      softToken.disabled = false;
+      appCodeSettings.disabled = false;
+    }
+  }
+
+  function renderExport() {
+    const expanded = phase === 'signed_in' && exportExpanded;
+    openExport.setAttribute('aria-expanded', String(expanded));
+    form.hidden = !expanded || !accountsLoaded;
+    reload.hidden = !expanded || accountsLoaded;
+  }
+
+  function showWarning(message) {
+    warning.textContent = message;
+    warning.hidden = !message;
+  }
+
+  function setNotice(message) {
+    notice = message;
+    showWarning(message);
+  }
+
+  function showReceipt(latest) {
+    receipt.hidden = !latest;
+    const summary = latest ? `Laatste import: ${formattedCount.format(latest.statements)} ${latest.statements === 1 ? 'afschrift' : 'afschriften'} · ${formattedCount.format(latest.transactions)} ${latest.transactions === 1 ? 'mutatie' : 'mutaties'}` : '';
+    if (receipt.textContent !== summary) receipt.textContent = summary;
+  }
+
+  function canExtendSession() {
+    return keepSignedIn.checked && wasSignedIn && (phase === 'signed_in' || phase === 'checking');
+  }
+
+  function stopSessionExtension() {
+    const cardId = extensionCardId;
+    if (!cardId) return;
+    extensionCardId = undefined;
+    const previous = extensionRequest;
+    extensionRequest = undefined;
+    const stop = () => invokeTool('abnamro_set_session_extension', {card_id: cardId, enabled: false});
+    void (previous ? previous.then(stop, stop) : stop()).catch(() => {});
+  }
+
+  function schedule() {
+    clearTimeout(poll);
+    if ((!document.hidden || canExtendSession()) && !downloading && active.has(phase)) {
+      poll = setTimeout(pollStatus, retrySessionCheck ? 5000 : 1800);
+    }
+  }
+
+  function pollStatus() {
+    const extend = canExtendSession();
+    if (document.hidden && !extend) return;
+    update(extend ? 'abnamro_set_session_extension' : 'abnamro_login_status');
+  }
+
+  async function update(name) {
+    const signingOut = name === 'abnamro_sign_out';
+    const checkingContinuation = name === 'abnamro_set_session_extension';
+    if (downloading) return;
+    if (busy) {
+      if (signingOut) {
+        signOutPending = true;
+        signOut.disabled = true;
+        signOut.textContent = 'Uitloggen…';
+      }
+      return;
+    }
+    busy = true;
+    clearTimeout(poll);
+    const opening = name === 'abnamro_open_login';
+    const openingPdf = name === 'abnamro_open_pdf_download';
+    if (opening) {
+      button.disabled = true;
+      setNotice('');
+    }
+    if (openingPdf) {
+      openPdf.disabled = true;
+      setNotice('');
+    }
+    if (signingOut) {
+      signOut.disabled = true;
+      signOut.textContent = 'Uitloggen…';
+      setNotice('');
+    }
+    try {
+      let options = opening && phase === 'checking' ? {retry_checking: true} : {};
+      if (checkingContinuation) {
+        extensionCardId ??= Array.from(crypto.getRandomValues(new Uint8Array(16)),
+          (byte) => byte.toString(16).padStart(2, '0')).join('');
+        options = {card_id: extensionCardId, enabled: true};
+      }
+      const request = invokeTool(name, options);
+      if (checkingContinuation) extensionRequest = request;
+      const result = await request;
+      if (result?.isError) throw new Error('Tool failed');
+      const state = result?.structuredContent ?? result;
+      if (checkingContinuation && retrySessionCheck) {
+        retrySessionCheck = false;
+        sessionExtension.hidden = true;
+      }
+      render(state);
+      if (signingOut) {
+        extensionCardId = undefined;
+        extensionRequest = undefined;
+        keepSignedIn.checked = false;
+        retrySessionCheck = false;
+        sessionExtension.textContent = state.bank_confirmed
+          ? 'Uitgelogd bij ABN AMRO.' : 'Chrome-sessie afgesloten.';
+        sessionExtension.hidden = false;
+      }
+    } catch {
+      if (checkingContinuation && keepSignedIn.checked) {
+        retrySessionCheck = true;
+        sessionExtension.textContent = 'Sessiecontrole tijdelijk mislukt. Nieuwe poging over enkele seconden.';
+        sessionExtension.hidden = false;
+      } else if (openingPdf) {
+        setNotice('De pagina met PDF-afschriften en jaaroverzichten kon niet worden geopend.');
+      } else if (signingOut) {
+        setNotice('Afsluiten kon niet worden bevestigd. Controleer het bankvenster.');
+      } else {
+        setNotice('De aanmeldstatus kon niet worden opgehaald. Probeer opnieuw.');
+      }
+      button.disabled = false;
+    } finally {
+      openPdf.disabled = false;
+      busy = false;
+      if (signOutPending) {
+        signOutPending = false;
+        void update('abnamro_sign_out');
+      } else {
+        signOut.disabled = false;
+        signOut.textContent = 'Uitloggen';
+        schedule();
+      }
+    }
+  }
+
+  async function loadAccounts() {
+    if (loadingAccounts || phase !== 'signed_in') return;
+    loadingAccounts = true;
+    setNotice('');
+    reload.disabled = true;
+    reload.textContent = 'Rekeningen ophalen…';
+    try {
+      const result = await invokeTool('abnamro_list_download_accounts', {}, 30000);
+      const response = result?.structuredContent ?? result;
+      if (result?.isError || !Array.isArray(response?.accounts)) throw new Error('Account lookup failed');
+      account.replaceChildren(new Option('Kies een rekening', ''));
+      for (const item of response.accounts) {
+        account.add(new Option(`${item.name} · •••• ${item.last_four}`, item.account_id));
+      }
+      if (response.accounts.length === 1) account.selectedIndex = 1;
+      accountsLoaded = response.accounts.length > 0;
+      if (!accountsLoaded) {
+        setNotice('ABN AMRO toont geen rekeningen op de exportpagina.');
+      }
+    } catch {
+      setNotice('De rekeningen konden niet worden opgehaald. Probeer opnieuw of controleer Chrome.');
+    } finally {
+      reload.textContent = 'Rekeningen ophalen';
+      reload.disabled = false;
+      loadingAccounts = false;
+      renderExport();
+    }
+  }
+
+  async function submitExport(event) {
+    event.preventDefault();
+    if (downloading || phase !== 'signed_in') return;
+    if (start.value > end.value) {
+      setNotice('Kies een einddatum op of na de startdatum.');
+      return;
+    }
+    downloading = true;
+    clearTimeout(poll);
+    download.disabled = true;
+    signOut.disabled = true;
+    button.disabled = true;
+    form.querySelector('fieldset').disabled = true;
+    setNotice('');
+    download.textContent = 'Downloaden en importeren…';
+    try {
+      const result = await invokeTool('abnamro_export_transactions', {
+        account_id: account.value, start_date: start.value, end_date: end.value,
+      }, 60000);
+      const latest = result?.structuredContent ?? result;
+      if (result?.isError || !Number.isInteger(latest?.statements)) throw new Error('Export failed');
+      showReceipt(latest);
+    } catch {
+      setNotice('De download is niet bevestigd. Controleer Chrome en probeer het zo nodig opnieuw.');
+    } finally {
+      downloading = false;
+      download.disabled = false;
+      signOut.disabled = false;
+      button.disabled = false;
+      download.textContent = 'Download en importeer';
+      form.querySelector('fieldset').disabled = false;
+      schedule();
+    }
+  }
+
+  async function connectHost() {
+    if (document.documentElement.hasAttribute('data-local-card')) {
+      return async (name, args = {}, timeout = 12000) => {
+        const response = await fetch(`${location.pathname}/${name}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-ABN-AMRO-Card': '1' },
+          body: JSON.stringify(args),
+          keepalive: name === 'abnamro_set_session_extension' && args.enabled === false,
+          signal: AbortSignal.timeout(timeout),
+        });
+        if (!response.ok) throw new Error('Local card request failed');
+        return response.json();
+      };
+    }
+    try {
+      await request('ui/initialize', {
+        appInfo: { name: 'ABN AMRO', version: '1.0.0' }, appCapabilities: {}, protocolVersion: '2026-01-26',
+      }, 3500);
+      send({ method: 'ui/notifications/initialized' });
+      let previousHeight = 0;
+      new ResizeObserver(() => {
+        const height = Math.ceil(document.querySelector('main').getBoundingClientRect().height);
+        if (height !== previousHeight) {
+          send({ method: 'ui/notifications/size-changed', params: { height } });
+          previousHeight = height;
+        }
+      }).observe(document.querySelector('main'));
+      return (name, args = {}, timeout) => request('tools/call', { name, arguments: args }, timeout);
+    } catch {
+      if (typeof window.openai?.callTool !== 'function') {
+        stateLabel.textContent = 'Verbinding ontbreekt';
+        instructions.textContent = 'Vraag Codex om ABN AMRO opnieuw te openen.';
+        return;
+      }
+      return (name, args = {}) => window.openai.callTool(name, args);
+    }
+  }
+
+  async function connect() {
+    invokeTool = await connectHost();
+    if (!invokeTool) return;
+    button.addEventListener('click', () => preferredAction() ? openAppCode(true) : update('abnamro_open_login'));
+    openPdf.addEventListener('click', () => update('abnamro_open_pdf_download'));
+    signOut.addEventListener('click', () => update('abnamro_sign_out'));
+    softToken.disabled = false;
+    softToken.addEventListener('click', () => preferredAction() ? update('abnamro_open_login') : openAppCode(true));
+    appCodeSettings.addEventListener('click', () => openAppCode(false));
+    openExport.addEventListener('click', () => {
+      exportExpanded = !exportExpanded;
+      renderExport();
+      if (exportExpanded && !accountsLoaded) loadAccounts();
+    });
+    reload.addEventListener('click', loadAccounts);
+    keepSignedIn.addEventListener('change', () => {
+      clearTimeout(poll);
+      retrySessionCheck = false;
+      sessionExtension.hidden = true;
+      if (!keepSignedIn.checked) stopSessionExtension();
+      pollStatus();
+    });
+    window.addEventListener('pagehide', stopSessionExtension);
+    form.addEventListener('submit', submitExport);
+    document.addEventListener('visibilitychange', () => {
+      clearTimeout(poll);
+      pollStatus();
+      if (!document.hidden) void refreshAppCodePreference();
+    });
+    window.addEventListener('focus', refreshAppCodePreference);
+    void refreshAppCodePreference();
+    await update('abnamro_login_status');
+  }
+
+  connect();
+</script>
+</html>
