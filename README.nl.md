@@ -25,9 +25,13 @@ De installer haalt de nieuwste release op bij PyPI, installeert zo nodig Python 
 Plak dit in Codex of een andere assistent met lokale terminaltoegang.
 
 ```text
-Installeer de lokale ABN AMRO Codex-plugin met het commando uit deze README.
-Controleer of Codex de ABN AMRO-kaart kan laden.
-Ik bevestig de QR-aanmelding zelf in de ABN AMRO-app.
+Installeer de ABN AMRO Codex-plugin via https://github.com/Martijn-minus/abnamro-mcp.
+Voer dit commando uit in mijn lokale terminal.
+
+curl -fsSL https://raw.githubusercontent.com/Martijn-minus/abnamro-mcp/main/install.sh | bash -s -- --from-pypi
+
+Controleer met codex plugin list of abnamro@abnamro-local is geïnstalleerd.
+Zeg dat ik een nieuwe Codex-chat kan openen voor de ABN AMRO-kaart. Ik bevestig de QR-aanmelding zelf.
 ```
 
 ## CLI en losse MCP-server
