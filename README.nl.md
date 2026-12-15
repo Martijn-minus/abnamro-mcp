@@ -4,6 +4,16 @@
 
 Onofficiële lokale Codex-plugin en MCP-server voor ABN AMRO Internet Bankieren.
 
+## Codex-plugin installeren
+
+Voer dit uit op macOS of Linux met de Codex CLI op je PATH. Voor live bankieren heb je Google Chrome nodig.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Martijn-minus/abnamro-mcp/main/install.sh | bash -s -- --from-pypi
+```
+
+De installer haalt de nieuwste release op bij PyPI, installeert zo nodig Python en `uv` en registreert de ABN AMRO-kaart in Codex. Open daarna een nieuwe Codex-chat. Gebruik hetzelfde commando voor updates.
+
 ## Wat kun je ermee?
 
 - Meld aan met een QR-code in zichtbaar Chrome en download via de Codex-kaart CAMT.053-afschriften voor de gekozen rekening en periode.
@@ -15,26 +25,18 @@ Onofficiële lokale Codex-plugin en MCP-server voor ABN AMRO Internet Bankieren.
 Plak dit in Codex of een andere assistent met lokale terminaltoegang.
 
 ```text
-Installeer de ABN AMRO MCP vanuit deze checkout als lokale Codex-plugin.
-Volg de README en controleer of Codex de ABN AMRO-kaart kan laden.
+Installeer de lokale ABN AMRO Codex-plugin met het commando uit deze README.
+Controleer of Codex de ABN AMRO-kaart kan laden.
 Ik bevestig de QR-aanmelding zelf in de ABN AMRO-app.
 ```
 
-## Installeren vanuit een terminal
-
-**Codex-plugin** (macOS of Linux, met Codex, `uv` en Google Chrome)
-
-```sh
-./install.sh --codex-plugin
-```
-
-**CLI en losse MCP-server via PyPI**
+## CLI en losse MCP-server
 
 ```sh
 uv tool install "abnamro-mcp[browser]"
 ```
 
-Start `abnamro-mcp card` voor de kaart in de browser of registreer `abnamro-mcp serve` als [lokale stdio-server](docs/installation.nl.md#andere-mcp-clients). Gebruik de installer hierboven vanuit de checkout voor de geïntegreerde Codex-plugin.
+Start `abnamro-mcp card` voor de kaart in de browser of registreer `abnamro-mcp serve` als [lokale stdio-server](docs/installation.nl.md#andere-mcp-clients). Voor ontwikkeling kun je de [installer vanuit de checkout](docs/installation.nl.md#codex-plugin) gebruiken.
 
 ## Windows (experimenteel)
 

@@ -4,6 +4,16 @@
 
 Unofficial local Codex plugin and MCP server for ABN AMRO Internet Banking.
 
+## Install the Codex plugin
+
+On macOS or Linux, run this with the Codex CLI available on your PATH. You need Google Chrome for live banking.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Martijn-minus/abnamro-mcp/main/install.sh | bash -s -- --from-pypi
+```
+
+The installer fetches the latest release from PyPI, sets up Python and `uv` if needed, and registers the ABN AMRO card in Codex. Open a new Codex chat after installing. Run the same command to update.
+
 ## What it does
 
 - Sign in with a QR code in visible Chrome, then download CAMT.053 statements for a selected account and period from the Codex card.
@@ -15,26 +25,18 @@ Unofficial local Codex plugin and MCP server for ABN AMRO Internet Banking.
 Paste this into Codex or another assistant with local terminal access.
 
 ```text
-Install the ABN AMRO MCP from this checkout as a local Codex plugin.
-Follow the README and verify that Codex can load the ABN AMRO card.
+Use the one-line command in this README to install the local ABN AMRO Codex plugin.
+Verify that Codex can load the ABN AMRO card.
 I will confirm the QR login myself in the ABN AMRO app.
 ```
 
-## Install from a terminal
-
-**Codex plugin** (macOS or Linux, with Codex, `uv`, and Google Chrome)
-
-```sh
-./install.sh --codex-plugin
-```
-
-**CLI and standalone MCP server from PyPI**
+## CLI and standalone MCP server
 
 ```sh
 uv tool install "abnamro-mcp[browser]"
 ```
 
-Run `abnamro-mcp card` for the local browser card or register `abnamro-mcp serve` as a [local stdio server](docs/installation.md#other-mcp-clients). Use the checkout installer above to add the integrated Codex plugin.
+Run `abnamro-mcp card` for the local browser card or register `abnamro-mcp serve` as a [local stdio server](docs/installation.md#other-mcp-clients). The [checkout installer](docs/installation.md#codex-plugin) is available for development.
 
 ## Windows (experimental)
 

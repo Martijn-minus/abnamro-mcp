@@ -2,9 +2,11 @@
 
 [Nederlands](installation.nl.md)
 
-Run commands from the ABN AMRO MCP checkout. Use Python 3.11 or later and `uv`. Live browser access requires Google Chrome and a local graphical session. The Codex installer is a shell script intended for macOS and Linux.
+Use the [one-line installer](../README.md#install-the-codex-plugin) to install the published plugin on macOS or Linux. Live browser access requires Google Chrome and a local graphical session. Run the checkout commands below with Python 3.11 or later and `uv`.
 
 ## Codex plugin
+
+To install from a checkout for development, run the following command.
 
 ```sh
 ./install.sh --codex-plugin

@@ -2,9 +2,11 @@
 
 [English](installation.md)
 
-Voer de commando’s uit vanuit de checkout. Gebruik Python 3.11 of nieuwer en `uv`. Voor een live sessie heb je Google Chrome en een grafische desktop nodig.
+Gebruik het [installatiecommando in de README](../README.nl.md#codex-plugin-installeren) voor de gepubliceerde plugin op macOS of Linux. Voor een live sessie heb je Google Chrome en een grafische desktop nodig. Voer de checkoutcommando’s hieronder uit met Python 3.11 of nieuwer en `uv`.
 
 ## Codex-plugin
+
+Gebruik dit commando om de plugin voor ontwikkeling vanuit een checkout te installeren.
 
 ```sh
 ./install.sh --codex-plugin
