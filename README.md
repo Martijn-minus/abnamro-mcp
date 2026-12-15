@@ -1,8 +1,14 @@
 # ABN AMRO MCP
 
-**English** · [Nederlands](README.nl.md)
+**English** · [Nederlands](README.nl.md) · [PyPI](https://pypi.org/project/abnamro-mcp/)
 
-This unofficial local MCP imports CAMT.053 bank statements from ABN AMRO Internet Banking. Use the Codex card to select an account and period, download statements, and see the import result. The bank's QR sign-in opens in Google Chrome.
+Unofficial local Codex plugin and MCP server for ABN AMRO Internet Banking.
+
+## What it does
+
+- Sign in with a QR code in visible Chrome, then download CAMT.053 statements for a selected account and period from the Codex card.
+- Search saved transactions offline, total incoming and outgoing amounts, reconcile statement balances, and search text in archived PDFs.
+- Check live balances, recent transactions, and pending or rejected payments. Prepare transfer drafts for you to review and authorize in Internet Banking.
 
 ## Install with an AI assistant
 
@@ -22,9 +28,13 @@ I will confirm the QR login myself in the ABN AMRO app.
 ./install.sh --codex-plugin
 ```
 
-**Other MCP clients**
+**CLI and standalone MCP server from PyPI**
 
-Use the [local stdio configuration](docs/installation.md#other-mcp-clients).
+```sh
+uv tool install "abnamro-mcp[browser]"
+```
+
+Run `abnamro-mcp card` for the local browser card or register `abnamro-mcp serve` as a [local stdio server](docs/installation.md#other-mcp-clients). Use the checkout installer above to add the integrated Codex plugin.
 
 ## Windows (experimental)
 

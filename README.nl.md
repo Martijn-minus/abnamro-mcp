@@ -1,8 +1,14 @@
 # ABN AMRO MCP
 
-[English](README.md) · **Nederlands**
+[English](README.md) · **Nederlands** · [PyPI](https://pypi.org/project/abnamro-mcp/)
 
-Deze lokale, onofficiële MCP importeert CAMT.053-afschriften uit ABN AMRO Internet Bankieren. In de Codex-kaart kies je een rekening en periode, start je de download en zie je het importresultaat. De bank opent de QR-aanmelding in Google Chrome.
+Onofficiële lokale Codex-plugin en MCP-server voor ABN AMRO Internet Bankieren.
+
+## Wat kun je ermee?
+
+- Meld aan met een QR-code in zichtbaar Chrome en download via de Codex-kaart CAMT.053-afschriften voor de gekozen rekening en periode.
+- Doorzoek opgeslagen mutaties offline, tel inkomsten en uitgaven op, controleer de aansluiting van afschriftsaldi en zoek tekst in gearchiveerde pdf’s.
+- Bekijk actuele saldi, recente mutaties en lopende of afgekeurde betalingen. Bereid betaalconcepten voor die je zelf controleert en autoriseert in Internet Bankieren.
 
 ## Installeren met een AI-assistent
 
@@ -22,9 +28,13 @@ Ik bevestig de QR-aanmelding zelf in de ABN AMRO-app.
 ./install.sh --codex-plugin
 ```
 
-**Andere MCP-clients**
+**CLI en losse MCP-server via PyPI**
 
-Gebruik de [lokale stdio-configuratie](docs/installation.nl.md#andere-mcp-clients).
+```sh
+uv tool install "abnamro-mcp[browser]"
+```
+
+Start `abnamro-mcp card` voor de kaart in de browser of registreer `abnamro-mcp serve` als [lokale stdio-server](docs/installation.nl.md#andere-mcp-clients). Gebruik de installer hierboven vanuit de checkout voor de geïntegreerde Codex-plugin.
 
 ## Windows (experimenteel)
 
